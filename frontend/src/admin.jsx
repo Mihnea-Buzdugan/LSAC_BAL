@@ -1,4 +1,3 @@
-
 import React, { useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client";
 import "./Admin.css";
@@ -7,13 +6,13 @@ const API_BASE_URL = (
   import.meta.env.VITE_API_URL || ""
 ).replace(/\/+$/, "");
 
-const COUPLES = [
-  "couple-1",
-  "couple-2",
-  "couple-3",
-  "couple-4",
-  "couple-5",
-];
+// The WebSocket must go to the same server as the HTTP API.
+// (Falls back to the current origin when the API is served from the same host.)
+const SOCKET_URL = API_BASE_URL || window.location.origin;
+
+// Ticket numbers on the public page are exactly 6 letters/digits,
+// so tickets created here must follow the same rule or they can never vote.
+const TICKET_PATTERN = /^[A-Za-z0-9]{6}$/;
 
 async function requestJson(url, options = {}) {
   const response = await fetch(url, options);
@@ -30,7 +29,10 @@ export default function Admin() {
   const [keyInput, setKeyInput] = useState("");
   const [adminKey, setAdminKey] = useState("");
 
+  // votes:  { "onisoru-darius": 12, "buzdea-ana": 9, ... }
+  // people: [{ id, name, film, character }, ...]  (both come from the server)
   const [votes, setVotes] = useState(null);
+  const [people, setPeople] = useState([]);
   const [totalVotes, setTotalVotes] = useState(0);
 
   const [ticketNumber, setTicketNumber] = useState("");
@@ -55,6 +57,18 @@ export default function Admin() {
     };
   }, []);
 
+  // Apply a dashboard payload from either HTTP or WebSocket.
+  function applyDashboard(data) {
+    if (!data || !data.votes) return;
+
+    setVotes(data.votes);
+    setTotalVotes(data.totalVotes ?? 0);
+
+    if (Array.isArray(data.people)) {
+      setPeople(data.people);
+    }
+  }
+
   // Load initial voting results using HTTP.
   async function loadDashboard(key) {
     const data = await requestJson(
@@ -66,8 +80,7 @@ export default function Admin() {
       }
     );
 
-    setVotes(data.votes);
-    setTotalVotes(data.totalVotes);
+    applyDashboard(data);
   }
 
   // Establish authenticated WebSocket connection.
@@ -77,7 +90,7 @@ export default function Admin() {
 
     setSocketStatus("Connecting...");
 
-    const socket = io(window.location.origin, {
+    const socket = io(SOCKET_URL, {
       transports: ["websocket"],
       auth: {
         adminKey: key,
@@ -91,18 +104,10 @@ export default function Admin() {
     // Successfully connected.
     socket.on("connect", () => {
       setSocketStatus("Live");
-      console.log("Connected to live voting updates.");
     });
 
     // Receive updated voting results.
-    socket.on("votes:update", (data) => {
-      if (!data || !data.votes) return;
-
-      setVotes(data.votes);
-      setTotalVotes(data.totalVotes ?? 0);
-
-      console.log("Voting results updated:", data.votes);
-    });
+    socket.on("votes:update", applyDashboard);
 
     // Connection lost.
     socket.on("disconnect", () => {
@@ -163,6 +168,13 @@ export default function Admin() {
     setError("");
     setMessage("");
 
+    const trimmedTicket = ticketNumber.trim();
+
+    if (!TICKET_PATTERN.test(trimmedTicket)) {
+      setError("The ticket number must be exactly 6 characters (letters and digits only).");
+      return;
+    }
+
     setSaving(true);
 
     try {
@@ -175,7 +187,7 @@ export default function Admin() {
             "x-admin-key": adminKey,
           },
           body: JSON.stringify({
-            ticketNumber: ticketNumber.trim(),
+            ticketNumber: trimmedTicket,
             name: name.trim(),
           }),
         }
@@ -203,6 +215,7 @@ export default function Admin() {
     setKeyInput("");
 
     setVotes(null);
+    setPeople([]);
     setTotalVotes(0);
 
     setError("");
@@ -246,7 +259,7 @@ export default function Admin() {
     );
   }
 
-  // Calculate percentage for each couple.
+  // Share of all votes received by one participant.
   const percentage = (count) =>
     totalVotes > 0 ? (count / totalVotes) * 100 : 0;
 
@@ -311,19 +324,25 @@ export default function Admin() {
         </div>
 
         <div className="vote-grid">
-          {COUPLES.map((coupleId, index) => {
-            const count = votes?.[coupleId] ?? 0;
+          {people.map((person) => {
+            const count = votes?.[person.id] ?? 0;
             const percent = percentage(count);
 
             return (
               <article
                 className="vote-card"
-                key={coupleId}
+                key={person.id}
               >
                 <div className="vote-card-header">
-                  <h3>Couple {index + 1}</h3>
-                  <strong>{count} votes</strong>
+                  <h3>{person.name}</h3>
+                  <strong>
+                    {count} {count === 1 ? "vote" : "votes"}
+                  </strong>
                 </div>
+
+                <p className="vote-card-meta">
+                  {person.film} &middot; as {person.character}
+                </p>
 
                 <div className="vote-progress">
                   <div
@@ -353,7 +372,7 @@ export default function Admin() {
         >
           <div className="admin-form-field">
             <label htmlFor="ticket-number">
-              Ticket number
+              Ticket number (6 letters/digits)
             </label>
 
             <input
@@ -363,8 +382,11 @@ export default function Admin() {
               onChange={(event) =>
                 setTicketNumber(event.target.value)
               }
-              placeholder="e.g. 123456"
-              maxLength={50}
+              placeholder="e.g. MX4T9H"
+              maxLength={6}
+              pattern="[A-Za-z0-9]{6}"
+              autoComplete="off"
+              spellCheck={false}
               required
             />
           </div>

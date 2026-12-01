@@ -8,51 +8,110 @@ import "./App.css"; // ← the Walk of Fame styles.css goes here (plus the ticke
 // Put your images in /public.
 const HERO_IMAGE = "/header.jpeg";
 
-// IDs must match COUPLE_IDS in server/index.js.
-const COUPLES = [
+// The ten participants who can receive votes.
+// IDs must match PEOPLE in server/index.js.
+// Put the photos in /public/people/<id>.jpeg.
+// Keep them ordered in pairs: each film's two people next to each other.
+const PEOPLE = [
   {
-    id: "couple-1",
-    name: "Couple 1",
-    title: "La La Land (2016)",
-    image: "/couples/couple-1.jpeg",
-    h: 1285,
-    alt: "Couple 1 dancing at dusk on a hilltop overlook beside a street lamp, the city lights glowing below.",
+    id: "onisoru-darius",
+    name: "Onișoru Darius",
+    character: "Sebastian",
+    film: "La La Land",
+    image: "/people/onisoru-darius.jpeg",
+    h: 1472,
+    alt: "Onișoru Darius as Sebastian: a young man with shoulder-length brown hair and a jacket slung over his shoulder, on a pier at sunset beside a glowing street lamp.",
   },
   {
-    id: "couple-2",
-    name: "Couple 2",
-    title: "Grease (1978)",
-    image: "/couples/couple-2.jpeg",
-    h: 1259,
-    alt: "Couple 2 in leather jackets on a rain-soaked lot at night, a red convertible and a neon diner behind them.",
+    id: "pascariu-maria-ruxandra",
+    name: "Pascariu Maria Ruxandra",
+    character: "Mia",
+    film: "La La Land",
+    image: "/people/pascariu-maria-ruxandra.jpeg",
+    h: 1477,
+    alt: "Pascariu Maria Ruxandra as Mia: a young woman in a yellow halter dress glancing over her shoulder on a pier lined with street lamps at dusk.",
   },
   {
-    id: "couple-3",
-    name: "Couple 3",
-    title: "Teen Beach Movie (2013)",
-    image: "/couples/couple-3.jpeg",
-    h: 1272,
-    alt: "Couple 3 on a sunny beach under palm trees, surfboards leaning against a bamboo hut.",
+    id: "paun-indru-alexandru",
+    name: "Păun Indru Alexandru",
+    character: "Danny",
+    film: "Grease",
+    image: "/people/paun-indru-alexandru.jpeg",
+    h: 1474,
+    alt: "Păun Indru Alexandru as Danny: a young man with curly dark hair in a leather jacket, lifting his sunglasses in a neon-lit diner.",
   },
   {
-    id: "couple-4",
-    name: "Couple 4",
-    title: "Romeo & Julieta",
-    image: "/couples/couple-4.jpeg",
-    h: 1286,
-    alt: "Couple 4 in a lamplit stone courtyard beneath a balcony, sharing a single red rose.",
+    id: "buzdea-ana",
+    name: "Buzdea Ana",
+    character: "Sandy",
+    film: "Grease",
+    image: "/people/buzdea-ana.jpeg",
+    h: 1468,
+    alt: "Buzdea Ana as Sandy: a young woman in black holding a red leather jacket on the checkerboard floor of a retro diner with a jukebox.",
   },
   {
-    id: "couple-5",
-    name: "Couple 5",
-    title: "Back to Black (2024)",
-    image: "/couples/couple-5.jpeg",
-    h: 1295,
-    alt: "Couple 5 standing back to back in black outfits inside a dim, brass-lit bar with a billiard table.",
+    id: "maxim-radu-alexandru",
+    name: "Maxim Radu Alexandru",
+    character: "Brady",
+    film: "Teen Beach Movie",
+    image: "/people/maxim-radu-alexandru.jpeg",
+    h: 1481,
+    alt: "Maxim Radu Alexandru as Brady: a young man in a black leather jacket and red tee on a beach boardwalk at sunset, a woody wagon with surfboards behind him.",
+  },
+  {
+    id: "rebenciuc-alexia",
+    name: "Rebenciuc Alexia",
+    character: "Mack",
+    film: "Teen Beach Movie",
+    image: "/people/rebenciuc-alexia.jpeg",
+    h: 1450,
+    alt: "Rebenciuc Alexia as Mack: a young woman with curly hair and a flower lei, sunglasses in her hair, on a beach at sunset.",
+  },
+  {
+    id: "murariu-andrei",
+    name: "Murariu Andrei",
+    character: "Romeo",
+    film: "Romeo & Julieta",
+    image: "/people/murariu-andrei.jpeg",
+    h: 1469,
+    alt: "Murariu Andrei as Romeo: a young man in a cream knit sweater glancing aside in a candlelit ballroom with arches and chandeliers.",
+  },
+  {
+    id: "ciobanica-elena",
+    name: "Ciobănică Elena",
+    character: "Julieta",
+    film: "Romeo & Julieta",
+    image: "/people/ciobanica-elena.jpeg",
+    h: 1457,
+    alt: "Ciobănică Elena as Julieta: a young woman in a gold satin dress with a rose sleeve, hand in her hair, in a candlelit ballroom.",
+  },
+  {
+    id: "miron-rares-cristian",
+    name: "Miron Rareș Cristian",
+    character: "Blake",
+    film: "Back to Black",
+    image: "/people/miron-rares-cristian.jpeg",
+    h: 1456,
+    alt: "Miron Rareș Cristian as Blake: a young man in a black shirt on a rainy, lamplit cobblestone street at night.",
+  },
+  {
+    id: "haisan-alexia",
+    name: "Hăisan Alexia",
+    character: "Amy",
+    film: "Back to Black",
+    image: "/people/haisan-alexia.jpeg",
+    h: 1475,
+    alt: "Hăisan Alexia as Amy: a young woman with wavy hair and red lipstick in a black velvet dress on a foggy, lamplit cobblestone street.",
   },
 ];
 
-const pad = (n) => String(n).padStart(2, "0");
+// Group the participants into couples by film.
+const COUPLES = Object.values(
+  PEOPLE.reduce((acc, p) => {
+    (acc[p.film] ??= { film: p.film, members: [] }).members.push(p);
+    return acc;
+  }, {})
+);
 
 /* ------------------------------------------------------------------
    Backend + ticket helpers (unchanged)
@@ -135,8 +194,9 @@ function saveUsedTicket(ticketNumber) {
 /* ------------------------------------------------------------------
    Animation helpers
    ------------------------------------------------------------------ */
+const pad = (n) => String(n).padStart(2, "0");
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const ease = (t) => 1 - Math.pow(1 - clamp(t), 3); // easeOutCubic
+const easeOut = (t) => 1 - Math.pow(1 - clamp(t), 3); // easeOutCubic
 
 const prefersReducedMotion = () =>
   typeof window !== "undefined" &&
@@ -149,12 +209,13 @@ export default function App() {
   /* ---------- Design refs/state ---------- */
   const rootRef = useRef(null);
   const heroRef = useRef(null);
-  const heroImgRef = useRef(null);
+  const heroImgRef = useRef(null); // the .hero__card wrapper around the banner
   const heroTextRef = useRef(null);
   const heroCueRef = useRef(null);
   const [topbarOn, setTopbarOn] = useState(false);
 
-  /* ---------- Voting state (unchanged) ---------- */
+  /* ---------- Voting state ---------- */
+  // The ID of the selected participant (e.g. "onisoru-darius"), or null.
   const [selected, setSelected] = useState(null);
   const [ticketNumber, setTicketNumber] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -192,46 +253,43 @@ export default function App() {
   }, []);
 
   /* ------------------------------------------------------------------
-     Hero: the banner recedes and fades out completely, the text rises in.
+     Hero: the banner recedes and fades out, the text rises in.
 
-     Smoothness:
-       - The animation doesn't jump straight to the scroll position.
-         It eases toward it every frame (SMOOTHING), which removes the
-         stutter from mouse-wheel steps and trackpad bursts.
+     Why it is smooth now:
+       - The mask lives on the <img>, the animation on its wrapper, so the
+         feathered picture is rasterised once and only moved afterwards.
+       - Motion starts on the very first pixel of scroll (no dead zone) and
+         the text crossfades in while the banner is still half visible.
+       - The easing toward the scroll position is time-based, so it feels
+         the same on 60 Hz and 120 Hz screens.
        - Layout is measured only on load/resize, never during scroll.
-       - The top bar only re-renders React when it actually flips.
-
-     Banner hiding:
-       - The banner fades to 0 (not 8% like before) and is set to
-         visibility: hidden once it's gone, so it can't show through
-         behind the text or the sections below. It comes back when you
-         scroll up again.
+       - The banner is decoded up front so the first scroll doesn't wait.
      ------------------------------------------------------------------ */
   useEffect(() => {
     const reduceMotion = prefersReducedMotion();
     const hero = heroRef.current;
-    const heroImg = heroImgRef.current;
+    const card = heroImgRef.current;
     const heroText = heroTextRef.current;
     const heroCue = heroCueRef.current;
-    if (!hero || !heroImg || !heroText || !heroCue) return;
+    if (!hero || !card || !heroText || !heroCue) return;
 
-    const SMOOTHING = 0.14; // 0..1 — lower = silkier but laggier
-    const FADE_END = 0.55; // banner fully gone at 55% of the hero scroll
+    const TAU = 70; // ms. Easing time constant; lower = snappier.
+    const stage = card.parentElement;
 
     let heroTop = 0;
     let heroHeight = 0;
+    let stageHeight = 0;
     let range = 0;
     let target = 0;
     let current = 0;
+    let last = 0;
     let frame = 0;
     let running = false;
     let topbarState = null;
+    let cardHidden = null;
 
     // The sticky stage is 100svh tall. Measuring it (instead of window.innerHeight)
     // keeps the animation from jumping when the phone's address bar shows or hides.
-    const stage = heroImg.parentElement;
-    let stageHeight = 0;
-
     const measure = () => {
       heroTop = hero.getBoundingClientRect().top + window.scrollY;
       heroHeight = hero.offsetHeight;
@@ -243,19 +301,24 @@ export default function App() {
       range > 0 ? clamp((window.scrollY - heroTop) / range) : 1;
 
     const apply = (p) => {
-      const recede = ease(p / 0.7);
-      const fade = ease((p - 0.1) / (FADE_END - 0.1));
-      const rise = ease((p - 0.38) / 0.42);
+      const recede = easeOut(p / 0.6);
+      const fade = clamp(p / 0.5);
+      const rise = easeOut((p - 0.3) / 0.45);
 
-      heroImg.style.transform = `translate3d(0, ${(-4 * recede).toFixed(3)}vh, 0) scale(${(1 - 0.14 * recede).toFixed(4)})`;
-      heroImg.style.opacity = (1 - fade).toFixed(3);
-      heroImg.style.visibility = fade >= 0.999 ? "hidden" : "visible";
+      card.style.transform = `translate3d(0, ${(-3 * recede).toFixed(3)}vh, 0) scale(${(1 - 0.1 * recede).toFixed(4)})`;
+      card.style.opacity = (1 - fade).toFixed(3);
+
+      const hidden = fade >= 0.999;
+      if (hidden !== cardHidden) {
+        cardHidden = hidden;
+        card.style.visibility = hidden ? "hidden" : "visible";
+      }
 
       heroText.style.opacity = rise.toFixed(3);
-      heroText.style.transform = `translate3d(0, ${((1 - rise) * 48).toFixed(2)}px, 0)`;
+      heroText.style.transform = `translate3d(0, ${((1 - rise) * 40).toFixed(2)}px, 0)`;
       heroText.style.pointerEvents = rise > 0.5 ? "auto" : "none";
 
-      heroCue.style.opacity = (1 - clamp(p * 6)).toFixed(3);
+      heroCue.style.opacity = (1 - clamp(p * 8)).toFixed(3);
     };
 
     const updateTopbar = () => {
@@ -266,13 +329,15 @@ export default function App() {
       }
     };
 
-    const loop = () => {
-      const diff = target - current;
-      if (Math.abs(diff) < 0.0005) {
+    // Frame-rate independent easing toward the scroll position.
+    const loop = (now) => {
+      const dt = Math.min(now - last, 50);
+      last = now;
+      current += (target - current) * (1 - Math.exp(-dt / TAU));
+      if (Math.abs(target - current) < 0.0004) {
         current = target;
         running = false;
       } else {
-        current += diff * SMOOTHING;
         frame = requestAnimationFrame(loop);
       }
       apply(current);
@@ -284,6 +349,7 @@ export default function App() {
       target = progress();
       if (!running) {
         running = true;
+        last = performance.now();
         frame = requestAnimationFrame(loop);
       }
     };
@@ -298,7 +364,8 @@ export default function App() {
     if (!reduceMotion) {
       // Start in the right place (e.g. after a refresh halfway down the page)
       target = current = progress();
-      apply(current);
+      apply(current); // also creates the compositor layers before the first scroll
+      card.querySelector("img")?.decode?.().catch(() => {});
     }
 
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -338,7 +405,7 @@ export default function App() {
   }, []);
 
   /* ------------------------------------------------------------------
-     Voting handlers (logic unchanged)
+     Voting handlers
      ------------------------------------------------------------------ */
 
   // Handle ticket number changes.
@@ -356,10 +423,10 @@ export default function App() {
     showHint(alreadyUsed ? "This ticket has already been used to vote." : "", alreadyUsed ? "error" : "");
   };
 
-  // Pick a couple (from a plaque or a "Vote for Couple N" link).
-  const pick = (index) => {
+  // Pick a person (from a plaque or a "Vote" link).
+  const pick = (personId) => {
     if (hasVoted || submitting) return;
-    setSelected(index);
+    setSelected(personId);
     showHint("");
   };
 
@@ -379,9 +446,9 @@ export default function App() {
       return;
     }
 
-    // Validate selected couple.
-    if (selected === null) {
-      showHint("Pick a couple before you vote.", "error");
+    // Validate selected person.
+    if (!PEOPLE.some((p) => p.id === selected)) {
+      showHint("Pick a participant before you vote.", "error");
       return;
     }
 
@@ -391,7 +458,7 @@ export default function App() {
       return;
     }
 
-    const coupleId = COUPLES[selected].id;
+    const personId = selected;
 
     setSubmitting(true);
     showHint("");
@@ -403,7 +470,7 @@ export default function App() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          coupleId,
+          personId,
           ticketNumber: normalizedTicket,
         }),
       });
@@ -474,7 +541,7 @@ export default function App() {
           <span className="topbar__title">Walk of Fame</span>
         </a>
         <nav className="topbar__nav" aria-label="Sections">
-          <a href="#nominees">The Couples</a>
+          <a href="#nominees">The Participants</a>
           <a href="#vote" className="topbar__cta">Vote</a>
         </nav>
       </header>
@@ -483,30 +550,31 @@ export default function App() {
         {/* HERO */}
         <section className="hero" id="hero" ref={heroRef} aria-label="Balul Bobocilor: Walk of Fame">
           <div className="hero__stage">
-            <img
-              className="hero__img"
-              ref={heroImgRef}
-              src={HERO_IMAGE}
-              width="1179"
-              height="1248"
-              alt="Balul Bobocilor: Walk of Fame, directed by LSAC Iași. 6 December, Vivid Lounge."
-              fetchPriority="high"
-              decoding="async"
-            />
+            <div className="hero__card" ref={heroImgRef}>
+              <img
+                className="hero__img"
+                src={HERO_IMAGE}
+                width="1179"
+                height="1248"
+                alt="Balul Bobocilor: Walk of Fame, directed by LSAC Iași. 6 December, Vivid Lounge."
+                fetchPriority="high"
+                decoding="async"
+              />
+            </div>
 
             <div className="hero__text" ref={heroTextRef}>
               <p className="eyebrow">6 December &middot; Vivid Lounge &middot; Iași</p>
               <h1 className="hero__headline">
-                Five couples.
+                Ten participants.
                 <br />
                 <em>One star</em> on the Walk.
               </h1>
               <p className="hero__lede">
                 This year's freshers' ball, directed by LSAC Iași, turns Vivid Lounge into a boulevard of
-                premieres. Five couples have each stepped into their own film. Scroll down to meet them,
-                then cast your vote for the pair who deserves the brightest star.
+                premieres. Ten participants have each stepped into a film role. Scroll down to meet them,
+                then cast your vote for the one who deserves the brightest star.
               </p>
-              <a className="btn btn--ghost" href="#nominees">Meet the couples</a>
+              <a className="btn btn--ghost" href="#nominees">Meet the participants</a>
             </div>
 
             <div className="hero__cue" ref={heroCueRef} aria-hidden="true">
@@ -516,33 +584,44 @@ export default function App() {
           </div>
         </section>
 
-        {/* NOMINEES */}
+        {/* PARTICIPANTS, grouped into couples */}
         <section className="nominees" id="nominees" aria-labelledby="nominees-title">
           <div className="nominees__head reveal">
             <p className="eyebrow eyebrow--red">Now showing</p>
-            <h2 id="nominees-title" className="section-title">The Couples</h2>
-            <p className="section-sub">Five posters, five stories, one red carpet.</p>
+            <h2 id="nominees-title" className="section-title">The Participants</h2>
+            <p className="section-sub">Five films, five couples, one red carpet.</p>
           </div>
 
-          <ol className="reel">
-            {COUPLES.map((c, i) => (
-              <li key={c.id} className={`take${i % 2 ? " take--flip" : ""} reveal`} data-couple={i + 1}>
-                <figure className="poster">
-                  <div className="poster__frame">
-                    <img src={c.image} width="1179" height={c.h} loading="lazy" decoding="async" alt={c.alt} />
-                  </div>
-                  <figcaption className="poster__slate">
-                    <span>Take {pad(i + 1)}</span>
-                    <span>Walk of Fame</span>
-                  </figcaption>
-                </figure>
-                <div className="take__copy">
-                  <span className="take__num" aria-hidden="true">{pad(i + 1)}</span>
-                  <p className="eyebrow eyebrow--red">Couple Nº {i + 1}</p>
-                  <h3 className="take__title">{c.title}</h3>
-                  <a className="take__vote" href="#vote" onClick={() => pick(i)}>
-                    Vote for {c.name} <span aria-hidden="true">&rarr;</span>
-                  </a>
+          <ol className="couples">
+            {COUPLES.map(({ film, members }) => (
+              <li key={film} className="couple reveal">
+                <header className="couple__head">
+                  <h3 className="couple__film">{film}</h3>
+                </header>
+
+                <div className="couple__pair">
+                  {members.map((p) => (
+                    <article key={p.id} className="member">
+                      <figure className="poster">
+                        <div className="poster__frame">
+                          <img src={p.image} width="1125" height={p.h} loading="lazy" decoding="async" alt={p.alt} />
+                        </div>
+                      </figure>
+                      <div className="member__copy">
+                        <p className="member__role">as {p.character}</p>
+                        <h4 className="member__name">{p.name}</h4>
+                        <a
+                          className="take__vote"
+                          href="#vote"
+                          aria-label={`Vote for ${p.name}`}
+                          onClick={() => pick(p.id)}
+                        >
+                          Vote <span aria-hidden="true">&rarr;</span>
+                        </a>
+                      </div>
+                    </article>
+                  ))}
+                  <span className="couple__amp script" aria-hidden="true">&amp;</span>
                 </div>
               </li>
             ))}
@@ -555,7 +634,7 @@ export default function App() {
             <p className="eyebrow eyebrow--brass">Popularity vote</p>
             <h2 id="poll-title" className="section-title section-title--light">Who earns the star?</h2>
             <p className="section-sub section-sub--light">
-              Enter your ticket number and choose your favourite couple. One vote per ticket.
+              Enter your ticket number and choose your favourite participant. One vote per ticket.
             </p>
           </div>
 
@@ -585,9 +664,9 @@ export default function App() {
               </p>
             </div>
 
-            {/* COUPLE SELECTION */}
+            {/* PERSON SELECTION */}
             <p className="walk-note" id="walkNote">
-              <span>&#9733;</span> Click on the couple you want to vote for <span>&#9733;</span>
+              <span>&#9733;</span> Click on the participant you want to vote for <span>&#9733;</span>
             </p>
 
             <fieldset
@@ -595,36 +674,48 @@ export default function App() {
               disabled={hasVoted || submitting}
               aria-describedby="walkNote"
             >
-              <legend className="sr-only">Choose your favourite couple</legend>
+              <legend className="sr-only">Choose your favourite participant</legend>
 
               <div className="walk">
+                {COUPLES.map(({ film, members }, ci) => (
+                  <div className="duo" key={film}>
+                    <p className="duo__film">{film}</p>
 
-                {COUPLES.map((c, i) => (
-                  <label
-                    key={c.id}
-                    className={`plaque${hasVoted && selected === i ? " is-mine" : ""}`}
-                    data-couple={i + 1}
-                  >
-                    <input
-                      type="radio"
-                      name="couple"
-                      value={i}
-                      checked={selected === i}
-                      onChange={() => pick(i)}
-                    />
-                    <span className="plaque__thumb">
-                      <img src={c.image} width="1179" height={c.h} loading="lazy" alt="" />
-                    </span>
-                    <span className="plaque__star" aria-hidden="true">
-                      <svg viewBox="0 0 100 96">
-                        <use href="#star" />
-                      </svg>
-                      <b>{i + 1}</b>
-                    </span>
-                    <span className="plaque__name">{c.title}</span>
-                    <span className="plaque__cat">Couple Nº {i + 1}</span>
-                    <span className="plaque__badge"></span>
-                  </label>
+                    <div className="duo__pair">
+                      {members.map((p, mi) => {
+                        const n = ci * 2 + mi + 1; // star number 1 to 10
+                        return (
+                          <label
+                            key={p.id}
+                            className={`plaque${hasVoted && selected === p.id ? " is-mine" : ""}`}
+                            data-person={n}
+                          >
+                            <input
+                              type="radio"
+                              name="person"
+                              value={p.id}
+                              checked={selected === p.id}
+                              onChange={() => pick(p.id)}
+                            />
+                            <span className="plaque__thumb">
+                              <img src={p.image} width="1125" height={p.h} loading="lazy" alt="" />
+                            </span>
+                            <span className="plaque__star" aria-hidden="true">
+                              <svg viewBox="0 0 100 96">
+                                <use href="#star" />
+                              </svg>
+                              <b>{n}</b>
+                            </span>
+                            <span className="plaque__name">{p.name}</span>
+                            <span className="plaque__cat">as {p.character}</span>
+                            <span className="plaque__badge"></span>
+                          </label>
+                        );
+                      })}
+
+                      <span className="duo__amp script" aria-hidden="true">&amp;</span>
+                    </div>
+                  </div>
                 ))}
               </div>
             </fieldset>

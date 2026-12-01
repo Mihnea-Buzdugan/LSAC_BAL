@@ -1,4 +1,3 @@
-
 require("node:dns").setServers(["8.8.8.8", "1.1.1.1"]);
 require("dotenv").config();
 
@@ -19,14 +18,21 @@ const DB_NAME = process.env.MONGODB_DB || "BalulBobocilor";
 const TICKETS_COLLECTION =
   process.env.MONGODB_TICKETS_COLLECTION || "Tickets";
 
-// Must match the IDs in App.jsx.
-const COUPLE_IDS = [
-  "couple-1",
-  "couple-2",
-  "couple-3",
-  "couple-4",
-  "couple-5",
+// Everyone who can receive votes. Must match the IDs in App.jsx.
+const PEOPLE = [
+  { id: "onisoru-darius", name: "Onișoru Darius", film: "La La Land", character: "Sebastian" },
+  { id: "pascariu-maria-ruxandra", name: "Pascariu Maria Ruxandra", film: "La La Land", character: "Mia" },
+  { id: "paun-indru-alexandru", name: "Păun Indru Alexandru", film: "Grease", character: "Danny" },
+  { id: "buzdea-ana", name: "Buzdea Ana", film: "Grease", character: "Sandy" },
+  { id: "maxim-radu-alexandru", name: "Maxim Radu Alexandru", film: "Teen Beach Movie", character: "Brady" },
+  { id: "rebenciuc-alexia", name: "Rebenciuc Alexia", film: "Teen Beach Movie", character: "Mack" },
+  { id: "murariu-andrei", name: "Murariu Andrei", film: "Romeo & Julieta", character: "Romeo" },
+  { id: "ciobanica-elena", name: "Ciobănică Elena", film: "Romeo & Julieta", character: "Julieta" },
+  { id: "miron-rares-cristian", name: "Miron Rareș Cristian", film: "Back to Black", character: "Blake" },
+  { id: "haisan-alexia", name: "Hăisan Alexia", film: "Back to Black", character: "Amy" },
 ];
+
+const PERSON_IDS = PEOPLE.map((person) => person.id);
 
 const app = express();
 
@@ -124,7 +130,8 @@ io.use((socket, next) => {
 // VOTING RESULTS
 // --------------------------------------------------
 
-// Calculate voting results directly from the tickets collection.
+// Calculate voting results (one count per person) directly from the
+// tickets collection.
 async function getResults() {
   const tickets = getTicketsCollection();
 
@@ -133,12 +140,12 @@ async function getResults() {
       {
         $match: {
           hasVoted: true,
-          votedCouple: { $in: COUPLE_IDS },
+          votedPerson: { $in: PERSON_IDS },
         },
       },
       {
         $group: {
-          _id: "$votedCouple",
+          _id: "$votedPerson",
           count: { $sum: 1 },
         },
       },
@@ -149,14 +156,20 @@ async function getResults() {
     results.map((result) => [result._id, result.count])
   );
 
-  // Include couples that haven't received any votes.
+  // Include people that haven't received any votes.
   return Object.fromEntries(
-    COUPLE_IDS.map((id) => [id, counts[id] ?? 0])
+    PERSON_IDS.map((id) => [id, counts[id] ?? 0])
   );
 }
 
-
 // Build the dashboard data.
+//
+// Shape:
+// {
+//   votes:      { "onisoru-darius": 12, "buzdea-ana": 9, ... },
+//   totalVotes: 123,
+//   people:     [{ id, name, film, character }, ...]   // handy for the dashboard UI
+// }
 async function getDashboardData() {
   const votes = await getResults();
 
@@ -168,6 +181,7 @@ async function getDashboardData() {
   return {
     votes,
     totalVotes,
+    people: PEOPLE,
   };
 }
 
@@ -211,14 +225,12 @@ io.on("connection", (socket) => {
 // PUBLIC API
 // --------------------------------------------------
 
-
-
 // POST /api/votes
-// Body: { ticketNumber: "123456", coupleId: "couple-1" }
+// Body: { ticketNumber: "123456", personId: "onisoru-darius" }
 //
 // Finds the ticket and registers its vote.
 app.post("/api/votes", async (req, res) => {
-  const { ticketNumber, coupleId } = req.body ?? {};
+  const { ticketNumber, personId } = req.body ?? {};
 
   // Validate ticket number.
   if (
@@ -233,10 +245,10 @@ app.post("/api/votes", async (req, res) => {
 
   const normalizedTicket = String(ticketNumber).trim();
 
-  // Validate selected couple.
-  if (!COUPLE_IDS.includes(coupleId)) {
+  // Validate selected person.
+  if (typeof personId !== "string" || !PERSON_IDS.includes(personId)) {
     return res.status(400).json({
-      error: "Unknown couple.",
+      error: "Unknown person.",
     });
   }
 
@@ -252,7 +264,7 @@ app.post("/api/votes", async (req, res) => {
       },
       {
         $set: {
-          votedCouple: coupleId,
+          votedPerson: personId,
           hasVoted: true,
         },
       }
@@ -285,7 +297,7 @@ app.post("/api/votes", async (req, res) => {
     }
 
     broadcastVoteUpdate();
-    
+
     res.status(201).json({
       message: "Vote successfully recorded!",
     });
@@ -303,7 +315,7 @@ app.post("/api/votes", async (req, res) => {
 // --------------------------------------------------
 
 // GET /api/admin/dashboard
-// Returns voting results and total votes.
+// Returns voting results per person and total votes.
 app.get("/api/admin/dashboard", requireAdmin, async (_req, res) => {
   try {
     const dashboard = await getDashboardData();
