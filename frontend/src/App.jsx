@@ -424,7 +424,8 @@ export default function App() {
     showHint(alreadyUsed ? "This ticket has already been used to vote." : "", alreadyUsed ? "error" : "");
   };
 
-  // Pick a person.
+  // Pick a person. Picking another one simply replaces the previous pick:
+  // only one participant can be selected (and voted for) at a time.
   const pick = (personId) => {
     if (hasVoted || submitting) return;
     setSelected(personId);
@@ -591,13 +592,21 @@ export default function App() {
             <h2 id="vote-title" className="section-title">Who earns the star?</h2>
             <p className="section-sub">
               Five films, five couples, one red carpet. Choose your favourite, then enter your ticket
-              number below. One vote per ticket.
+              number below.
+            </p>
+
+            {/* The one-vote rule, stated clearly before the posters */}
+            <p className="vote__notice" role="note">
+              <strong>You can vote for only one participant.</strong>
+              Each ticket has a single vote, and it can't be changed once you cast it.
             </p>
           </div>
 
           <form className="ballot" id="ballot" noValidate onSubmit={handleSubmit}>
             <fieldset className="walk-set" disabled={hasVoted || submitting}>
-              <legend className="sr-only">Choose your favourite participant</legend>
+              <legend className="sr-only">
+                Choose your favourite participant. You can vote for only one participant.
+              </legend>
 
               <ol className="couples">
                 {COUPLES.map(({ film, members }, ci) => (
@@ -614,16 +623,6 @@ export default function App() {
 
                         return (
                           <article key={p.id} className="member">
-                            <input
-                              className="member__radio"
-                              type="radio"
-                              id={`pick-${p.id}`}
-                              name="person"
-                              value={p.id}
-                              checked={isPicked}
-                              onChange={() => pick(p.id)}
-                            />
-
                             <figure className="poster">
                               <div className="poster__frame">
                                 <img
@@ -652,6 +651,18 @@ export default function App() {
                                 <span className="sr-only"> {p.name}</span>
                               </label>
                             </div>
+
+                            {/* The real radio is placed AFTER the copy so it sits at the bottom of the card,
+                                next to the "Choose" pill. Focusing it then never scrolls the page up to the photo. */}
+                            <input
+                              className="member__radio"
+                              type="radio"
+                              id={`pick-${p.id}`}
+                              name="person"
+                              value={p.id}
+                              checked={isPicked}
+                              onChange={() => pick(p.id)}
+                            />
                           </article>
                         );
                       })}
@@ -694,6 +705,11 @@ export default function App() {
                   (e.g. MX4T9H).
                 </p>
               </div>
+
+              <p className="ballot__rule">
+                <strong>Only one participant, only one vote.</strong> Double-check your pick before you
+                cast it: it can't be changed afterwards.
+              </p>
 
               <div className="ballot__foot">
                 <button

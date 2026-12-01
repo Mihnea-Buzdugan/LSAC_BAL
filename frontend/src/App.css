@@ -266,6 +266,29 @@ section[id] { scroll-margin-top: 4.5rem; }
 }
 .vote__head { text-align: center; margin-bottom: clamp(3.5rem, 8vw, 6.5rem); }
 
+/* Clear rule shown above the posters: one participant, one vote */
+.vote__notice {
+  max-width: 34rem;
+  margin: 2rem auto 0;
+  padding: 1rem 1.4rem 1.1rem;
+  text-align: center;
+  font-size: .98rem;
+  line-height: 1.5;
+  color: var(--paper-ink);
+  background: rgba(166, 40, 43, .08);
+  border: 1px solid rgba(166, 40, 43, .35);
+  border-left: 4px solid var(--red);
+}
+.vote__notice strong {
+  display: block;
+  margin-bottom: .3rem;
+  font-family: var(--f-display);
+  font-size: clamp(1.15rem, 2.6vw, 1.4rem);
+  font-weight: 500;
+  line-height: 1.15;
+  color: var(--red-deep);
+}
+
 .ballot { position: relative; max-width: 64rem; margin: 0 auto; }
 /* The fieldset only groups the radios (and locks them after voting). */
 .walk-set { margin: 0; padding: 0; border: 0; min-width: 0; }
@@ -303,9 +326,12 @@ section[id] { scroll-margin-top: 4.5rem; }
 }
 .member:nth-child(2) { margin-top: clamp(1.5rem, 6vw, 4.5rem); }
 
-/* the real radio stays in the DOM for keyboards and screen readers */
+/* The real radio stays in the DOM for keyboards and screen readers.
+   It sits at the BOTTOM of the card, right next to the "Choose" pill. When the pill is
+   tapped the browser focuses the radio and scrolls it into view; because it is already
+   on screen next to the pill, the page no longer jumps up to the top of the photo. */
 .member__radio {
-  position: absolute; top: 0; left: 0;
+  position: absolute; bottom: 0; left: 50%;
   width: 1px; height: 1px; margin: 0;
   opacity: 0; pointer-events: none;
 }
@@ -477,8 +503,20 @@ section[id] { scroll-margin-top: 4.5rem; }
 }
 .ticket-field__note strong { color: var(--brass); font-weight: 500; }
 
+/* Reminder right above the vote button: one participant, final once cast */
+.ballot__rule {
+  margin: 1.8rem auto 0;
+  max-width: 24rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid rgba(201, 171, 114, .3);
+  font-size: .9rem;
+  line-height: 1.5;
+  color: var(--beige);
+}
+.ballot__rule strong { color: var(--brass); font-weight: 500; }
+
 .ballot__foot {
-  margin-top: 2.2rem;
+  margin-top: 1.6rem;
   display: flex; flex-direction: column; align-items: center; gap: .9rem; text-align: center;
 }
 .ballot__status { margin: 0; min-height: 1.6em; color: var(--beige-2); }
