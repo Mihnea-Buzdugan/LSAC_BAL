@@ -41,7 +41,7 @@ body {
 img { display: block; max-width: 100%; }
 a { color: inherit; }
 
-/* Anchor links ("The Participants", "Vote") stop below the fixed top bar, not under it */
+/* Anchor links ("Vote") stop below the fixed top bar, not under it */
 section[id] { scroll-margin-top: 4.5rem; }
 
 .sr-only {
@@ -246,9 +246,10 @@ section[id] { scroll-margin-top: 4.5rem; }
 @keyframes cue { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
 
 /* ==========================================================================
-   PARTICIPANTS: beige paper, one block per couple
+   VOTE: one beige-paper section. The posters are the ballot (tap one to pick),
+   and a dark ticket panel at the end holds the ticket field and the button.
    ========================================================================== */
-.nominees {
+.vote {
   position: relative;
   padding: clamp(5rem, 11vw, 9rem) var(--pad) clamp(5rem, 10vw, 8rem);
   background:
@@ -258,12 +259,16 @@ section[id] { scroll-margin-top: 4.5rem; }
   color: var(--paper-ink);
 }
 /* soft hand-off from the green hero into the paper */
-.nominees::before {
+.vote::before {
   content: ""; position: absolute; left: 0; right: 0; top: -1px; height: clamp(4rem, 10vw, 8rem);
   background: linear-gradient(#274743, transparent);
   opacity: .35; pointer-events: none;
 }
-.nominees__head { text-align: center; margin-bottom: clamp(3.5rem, 8vw, 6.5rem); }
+.vote__head { text-align: center; margin-bottom: clamp(3.5rem, 8vw, 6.5rem); }
+
+.ballot { position: relative; max-width: 64rem; margin: 0 auto; }
+/* The fieldset only groups the radios (and locks them after voting). */
+.walk-set { margin: 0; padding: 0; border: 0; min-width: 0; }
 
 .couples {
   list-style: none; margin: 0 auto; padding: 0;
@@ -290,19 +295,33 @@ section[id] { scroll-margin-top: 4.5rem; }
   align-items: start;
   max-width: 52rem; margin: 0 auto;
 }
-.member { display: flex; flex-direction: column; }
+.member {
+  --star: clamp(3rem, 6.5vw, 4.4rem);
+  position: relative;
+  display: flex; flex-direction: column;
+  transition: opacity .35s;
+}
 .member:nth-child(2) { margin-top: clamp(1.5rem, 6vw, 4.5rem); }
-.member:hover .poster__frame { transform: translateY(-6px) rotate(-.4deg); }
-.member:nth-child(2):hover .poster__frame { transform: translateY(-6px) rotate(.4deg); }
 
-.member__copy { margin-top: 1.1rem; text-align: center; }
+/* the real radio stays in the DOM for keyboards and screen readers */
+.member__radio {
+  position: absolute; top: 0; left: 0;
+  width: 1px; height: 1px; margin: 0;
+  opacity: 0; pointer-events: none;
+}
+
+.member__copy {
+  /* clears the star that overhangs the bottom of the poster */
+  margin-top: calc(var(--star) * .5 + .9rem);
+  text-align: center;
+}
 .member__role {
   margin: 0 0 .35rem;
   font-size: .7rem; font-weight: 500; letter-spacing: .24em; text-transform: uppercase;
   color: var(--red);
 }
 .member__name {
-  margin: 0 0 .9rem;
+  margin: 0 0 1rem;
   font-family: var(--f-display); font-weight: 500;
   font-size: clamp(1.05rem, 2.6vw, 1.75rem); line-height: 1.1;
   color: var(--green-800);
@@ -313,6 +332,7 @@ section[id] { scroll-margin-top: 4.5rem; }
   position: absolute; left: 50%; top: 36%;
   transform: translate(-50%, -50%);
   z-index: 2;
+  pointer-events: none;
   width: clamp(2.6rem, 7vw, 4rem); aspect-ratio: 1;
   display: grid; place-items: center;
   border-radius: 50%;
@@ -324,8 +344,15 @@ section[id] { scroll-margin-top: 4.5rem; }
   padding-bottom: .12em;
 }
 
-/* Poster frame: identical for everyone so the set reads as one series */
-.poster { margin: 0; position: relative; }
+/* Poster: identical for everyone so the set reads as one series.
+   The wrapper moves (frame + star together) on hover and when picked. */
+.poster {
+  margin: 0; position: relative;
+  transition: transform .6s var(--ease);
+}
+.member:hover .poster { transform: translateY(-6px) rotate(-.4deg); }
+.member:nth-child(2):hover .poster { transform: translateY(-6px) rotate(.4deg); }
+
 .poster__frame {
   position: relative;
   padding: clamp(.6rem, 1.4vw, 1rem);
@@ -335,7 +362,7 @@ section[id] { scroll-margin-top: 4.5rem; }
     0 2px 0 0 var(--red) ,
     0 40px 60px -30px rgba(23, 52, 48, .55),
     0 18px 28px -18px rgba(42, 31, 23, .5);
-  transition: transform .6s var(--ease), box-shadow .6s var(--ease);
+  transition: background-color .4s, box-shadow .5s var(--ease);
 }
 .poster__frame::after {
   /* thin brass inner rule sitting on the mat, not on the photo */
@@ -345,102 +372,103 @@ section[id] { scroll-margin-top: 4.5rem; }
 }
 .poster__frame img { width: 100%; height: auto; }
 
-.take__vote {
-  display: inline-flex; align-items: center; gap: .6rem;
-  padding-bottom: .35rem;
-  font-size: .78rem; font-weight: 500; letter-spacing: .26em; text-transform: uppercase;
-  text-decoration: none; color: var(--green-800);
-  border-bottom: 1px solid var(--red);
-  transition: gap .3s var(--ease), color .3s;
+/* Numbered star overhanging the bottom edge; turns red when picked */
+.poster__star {
+  position: absolute; left: 50%; bottom: calc(var(--star) * -.5);
+  z-index: 1;
+  width: var(--star);
+  display: grid; place-items: center;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 6px 10px rgba(23, 52, 48, .4));
+  transition: transform .5s var(--ease);
 }
-.take__vote:hover { gap: 1rem; color: var(--red); }
-.take__vote:focus-visible { outline: 2px solid var(--red); outline-offset: 4px; }
+.poster__star svg { grid-area: 1 / 1; width: 100%; height: auto; overflow: visible; }
+.poster__star use {
+  fill: #b9584f;               /* terrazzo coral-red, like a real Walk star */
+  stroke: var(--brass); stroke-width: 3; stroke-linejoin: round;
+  transition: fill .35s;
+}
+.poster__star b {
+  grid-area: 1 / 1;
+  margin-top: .3rem;
+  font: italic 500 clamp(1rem, 2.2vw, 1.35rem)/1 var(--f-display);
+  color: var(--beige);
+}
+
+/* The "Choose" pill. Its ::after stretches over the whole card, so tapping
+   anywhere on the poster picks this person. */
+.member__choose {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: .55rem 1.2rem;
+  font-size: .72rem; font-weight: 500; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--green-800);
+  background: transparent;
+  border: 1px solid var(--green-800); border-radius: 999px;
+  cursor: pointer;
+  transition: background-color .3s, color .3s, border-color .3s;
+}
+.member__choose::after { content: ""; position: absolute; inset: 0; cursor: pointer; }
+.member:hover .member__choose { background: var(--green-800); color: var(--beige); }
+
+/* picked */
+.member:has(input:checked) .poster { transform: translateY(-8px); }
+.member:has(input:checked) .poster__frame {
+  background: var(--red-deep);
+  box-shadow:
+    0 0 0 1px rgba(201, 171, 114, .7) inset,
+    0 0 0 4px var(--beige),
+    0 0 0 6px var(--red),
+    0 40px 60px -30px rgba(124, 27, 31, .6);
+}
+.member:has(input:checked) .poster__star { transform: translateX(-50%) scale(1.12) rotate(-8deg); }
+.member:has(input:checked) .poster__star use { fill: var(--red); }
+.member:has(input:checked) .member__choose {
+  background: var(--red); color: var(--beige); border-color: var(--red);
+}
+.member:has(input:focus-visible) .poster__frame { outline: 2px solid var(--red); outline-offset: 8px; }
+
+/* After voting (or while sending) the posters are locked */
+.walk-set:disabled .member__choose,
+.walk-set:disabled .member__choose::after { cursor: default; }
+.walk-set:disabled .member:not(:has(input:checked)) { opacity: .5; }
+.walk-set:disabled .member:not(:has(input:checked)):hover .poster { transform: none; }
+.walk-set:disabled .member:not(:has(input:checked)):hover .member__choose {
+  background: transparent; color: var(--green-800);
+}
 
 .js .reveal { opacity: 0; transform: translateY(40px); transition: opacity 1s var(--ease), transform 1.1s var(--ease); }
 .js .reveal.is-visible { opacity: 1; transform: none; }
 
-/* ==========================================================================
-   POLL: the Walk itself, a row of star plaques set in green terrazzo
-   ========================================================================== */
-.poll {
+/* ---------- ticket panel: dark green card at the end of the section ---------- */
+.ballot__panel {
   position: relative;
-  padding: clamp(5rem, 11vw, 9rem) var(--pad);
+  max-width: 36rem;
+  margin: clamp(4.5rem, 9vw, 6.5rem) auto 0;
+  padding: clamp(2rem, 5vw, 3rem) clamp(1.25rem, 5vw, 3rem);
+  text-align: center;
   color: var(--beige);
   background:
-    radial-gradient(900px 500px at 50% -10%, rgba(166, 40, 43, .22), transparent 70%),
+    radial-gradient(500px 240px at 50% -10%, rgba(166, 40, 43, .22), transparent 70%),
     linear-gradient(180deg, var(--green-800), var(--ink));
-  overflow: hidden;
+  border: 1px solid rgba(201, 171, 114, .45);
+  box-shadow:
+    inset 0 0 0 6px rgba(13, 27, 25, .55),
+    inset 0 0 0 7px rgba(201, 171, 114, .12),
+    0 40px 60px -30px rgba(23, 52, 48, .55);
 }
-/* sidewalk tile grid */
-.poll::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background-image:
-    linear-gradient(rgba(201, 171, 114, .08) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(201, 171, 114, .08) 1px, transparent 1px);
-  background-size: 120px 120px;
-  mask-image: linear-gradient(transparent, #000 25%, #000 75%, transparent);
-  -webkit-mask-image: linear-gradient(transparent, #000 25%, #000 75%, transparent);
-}
-.poll__head { position: relative; text-align: center; margin-bottom: clamp(3rem, 6vw, 4.5rem); }
-
-.ballot { position: relative; max-width: 60rem; margin: 0 auto; }
-/* The fieldset only groups the radios; the grid lives on an inner div. */
-.walk-set { margin: 0; padding: 0; border: 0; min-width: 0; }
-
-/* Couples: 2 per row on desktop, the 5th centred beneath */
-.walk {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  column-gap: clamp(2rem, 5vw, 4rem);
-  row-gap: clamp(3rem, 6vw, 4.5rem);
-}
-.duo { grid-column: span 2; min-width: 0; }
-.duo:nth-child(5) { grid-column: 2 / span 2; }
-
-/* film title with brass rules either side */
-.duo__film {
-  margin: 0 0 1.6rem;
-  display: flex; align-items: center; gap: 1rem;
-  font-family: var(--f-display);
-  font-style: italic; font-weight: 500;
-  font-size: clamp(1.15rem, 2.2vw, 1.55rem);
-  line-height: 1;
-  color: var(--beige);
-  text-align: center;
-}
-.duo__film::before,
-.duo__film::after {
-  content: ""; flex: 1; height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(201, 171, 114, .55));
-}
-.duo__film::after { transform: scaleX(-1); }
-
-/* the two plaques of a couple */
-.duo__pair {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: clamp(.9rem, 2.4vw, 1.6rem);
-  align-items: start;
-}
-
-/* "&" medallion where the pair meets */
-.duo__amp {
-  position: absolute; left: 50%; top: 34%;
-  transform: translate(-50%, -50%);
-  z-index: 3; pointer-events: none;
-  width: clamp(2.3rem, 5vw, 3rem); aspect-ratio: 1;
-  display: grid; place-items: center;
-  border-radius: 50%;
-  background: var(--green-800);
-  border: 1px solid var(--brass);
-  box-shadow: 0 0 0 3px #132b26, 0 8px 16px -6px rgba(0, 0, 0, .6);
-  font-size: clamp(1.3rem, 3vw, 1.8rem); line-height: 1;
+.ballot__choice {
+  margin: 0 0 1.8rem;
+  font-size: .74rem; font-weight: 500; letter-spacing: .26em; text-transform: uppercase;
   color: var(--brass);
-  padding-bottom: .12em;
 }
+.ballot__choice strong {
+  display: block; margin-top: .5rem;
+  font: 500 clamp(1.25rem, 3vw, 1.6rem)/1.15 var(--f-display);
+  letter-spacing: 0; text-transform: none;
+  color: var(--beige);
+}
+.ballot__choice strong.is-empty { color: rgba(239, 227, 204, .45); font-style: italic; }
 
-/* Instruction notes */
 .ticket-field__note {
   margin: 0;
   font-size: .82rem;
@@ -448,122 +476,14 @@ section[id] { scroll-margin-top: 4.5rem; }
   color: color-mix(in srgb, var(--beige) 65%, transparent);
 }
 .ticket-field__note strong { color: var(--brass); font-weight: 500; }
-.walk-note {
-  margin: 0 auto clamp(2.2rem, 4.5vw, 3rem);
-  max-width: 30rem;
-  text-align: center;
-  font-size: .74rem; font-weight: 500;
-  letter-spacing: .26em; text-transform: uppercase;
-  color: var(--beige-2);
-}
-.walk-note span { color: var(--brass); }
-
-.plaque {
-  position: relative;
-  display: flex; flex-direction: column; align-items: center; text-align: center;
-  padding: 1rem 1rem 1.3rem;
-  background:
-    radial-gradient(circle at 30% 20%, rgba(255, 255, 255, .04), transparent 40%),
-    repeating-radial-gradient(circle at 70% 80%, rgba(239, 227, 204, .035) 0 1px, transparent 1px 7px),
-    #132b26;
-  border: 1px solid rgba(201, 171, 114, .22);
-  box-shadow: inset 0 0 0 6px rgba(13, 27, 25, .55), inset 0 0 0 7px rgba(201, 171, 114, .12);
-  cursor: pointer;
-  transition: transform .35s var(--ease), border-color .35s, box-shadow .35s, background-color .35s;
-}
-.plaque:hover { transform: translateY(-6px); border-color: rgba(201, 171, 114, .55); }
-.plaque input { position: absolute; opacity: 0; pointer-events: none; }
-.plaque:has(input:focus-visible) { outline: 2px solid var(--brass); outline-offset: 4px; }
-
-.plaque__thumb {
-  width: 100%;
-  padding: 5px;
-  background: var(--green-900);
-  border: 1px solid rgba(201, 171, 114, .3);
-}
-.plaque__thumb img { width: 100%; height: auto; }
-
-.plaque__star {
-  position: relative;
-  width: clamp(4.4rem, 7vw, 5.6rem);
-  margin: -1.9rem 0 .5rem;
-  display: grid; place-items: center;
-  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .45));
-  transition: transform .5s var(--ease);
-}
-.plaque__star svg { grid-area: 1 / 1; width: 100%; height: auto; overflow: visible; }
-.plaque__star use {
-  fill: #b9584f;               /* terrazzo coral-red, like a real Walk star */
-  stroke: var(--brass); stroke-width: 3; stroke-linejoin: round;
-  transition: fill .35s;
-}
-.plaque__star b {
-  grid-area: 1 / 1;
-  margin-top: .3rem;
-  font: italic 500 1.35rem/1 var(--f-display);
-  color: var(--beige);
-}
-.plaque__name {
-  font-family: var(--f-display);
-  font-size: clamp(1.05rem, 1.5vw, 1.25rem);
-  line-height: 1.15;
-  color: var(--beige);
-}
-.plaque__cat {
-  margin-top: .45rem;
-  font-size: .66rem; letter-spacing: .28em; text-transform: uppercase;
-  color: var(--brass);
-}
-
-/* selected */
-.plaque:has(input:checked) {
-  border-color: var(--brass);
-  background-color: #1b3a33;
-  box-shadow: inset 0 0 0 6px rgba(13, 27, 25, .4), inset 0 0 0 7px var(--brass), 0 24px 40px -20px rgba(166, 40, 43, .8);
-  transform: translateY(-8px);
-}
-.plaque:has(input:checked) .plaque__star { transform: scale(1.12) rotate(-8deg); }
-.plaque:has(input:checked) .plaque__star use { fill: var(--red); }
-
-/* results */
-.plaque__result {
-  width: 100%;
-  margin-top: 1rem;
-  display: none; align-items: center; gap: .6rem;
-}
-.ballot.has-results .plaque__result { display: flex; }
-.bar { flex: 1; height: 4px; background: rgba(239, 227, 204, .14); border-radius: 4px; overflow: hidden; }
-.bar i {
-  display: block; height: 100%; width: 100%;
-  background: linear-gradient(90deg, var(--red-deep), var(--red-soft));
-  transform-origin: left; transform: scaleX(var(--share, 0));
-  transition: transform 1.2s var(--ease);
-}
-.pct { min-width: 3.2em; text-align: right; font-size: .82rem; font-variant-numeric: tabular-nums; color: var(--beige-2); }
-.ballot.is-loading .bar i { transform: scaleX(.35); background: rgba(239, 227, 204, .2); animation: pulse 1.2s ease-in-out infinite; }
-@keyframes pulse { 50% { opacity: .35; } }
-
-.plaque__badge {
-  position: absolute; top: -.7rem; left: 50%; transform: translateX(-50%);
-  padding: .3rem .7rem;
-  font-size: .6rem; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; white-space: nowrap;
-  border-radius: 999px;
-  display: none;
-}
-.plaque.is-mine .plaque__badge { display: block; background: var(--beige); color: var(--red-deep); }
-.plaque.is-mine .plaque__badge::before { content: "Your vote"; }
-.plaque.is-leader:not(.is-mine) .plaque__badge { display: block; background: var(--red); color: var(--beige); }
-.plaque.is-leader:not(.is-mine) .plaque__badge::before { content: "Leading"; }
-.plaque.is-leader.is-mine .plaque__badge::before { content: "Your vote · Leading"; }
 
 .ballot__foot {
-  margin-top: clamp(2.5rem, 5vw, 3.5rem);
+  margin-top: 2.2rem;
   display: flex; flex-direction: column; align-items: center; gap: .9rem; text-align: center;
 }
 .ballot__status { margin: 0; min-height: 1.6em; color: var(--beige-2); }
 .ballot__status.is-error { color: #f1a59b; }
 .ballot__status.is-ok { color: var(--beige); }
-.ballot__total { margin: 0; font-size: .72rem; letter-spacing: .3em; text-transform: uppercase; color: var(--brass); }
 
 /* ---------- footer ---------- */
 .footer {
@@ -582,40 +502,23 @@ section[id] { scroll-margin-top: 4.5rem; }
    ========================================================================== */
 @media (max-width: 680px) {
   /* couples stay side by side on phones, just tighter */
+  .member { --star: 2.6rem; }
+  .poster__star b { font-size: 1rem; margin-top: .2rem; }
   .member__role { font-size: .58rem; letter-spacing: .16em; }
-  .member .take__vote { font-size: .64rem; letter-spacing: .16em; }
+  .member__choose { padding: .45rem .8rem; font-size: .6rem; letter-spacing: .14em; }
   .couple__amp { box-shadow: 0 0 0 3px var(--beige); }
-
-  /* phones: one couple per row, two plaques side by side */
-  .walk { grid-template-columns: minmax(0, 1fr); row-gap: 2.6rem; }
-  .duo,
-  .duo:nth-child(5) { grid-column: auto; }
-  .duo__film { margin-bottom: 1.3rem; font-size: 1.1rem; gap: .7rem; }
-  .duo__pair { column-gap: .7rem; }
-  .duo__amp { width: 2.1rem; font-size: 1.3rem; box-shadow: 0 0 0 2px #132b26; }
-
-  /* compact plaques */
-  .plaque {
-    padding: .45rem .45rem .85rem;
-    box-shadow: inset 0 0 0 3px rgba(13, 27, 25, .55), inset 0 0 0 4px rgba(201, 171, 114, .12);
+  .member:has(input:checked) .poster__frame {
+    box-shadow:
+      0 0 0 1px rgba(201, 171, 114, .7) inset,
+      0 0 0 3px var(--beige),
+      0 0 0 5px var(--red),
+      0 30px 40px -24px rgba(124, 27, 31, .6);
   }
-  .plaque:has(input:checked) {
-    box-shadow: inset 0 0 0 3px rgba(13, 27, 25, .4), inset 0 0 0 4px var(--brass), 0 18px 30px -18px rgba(166, 40, 43, .8);
-  }
-  .plaque__thumb { padding: 3px; }
-  .plaque__star { width: 3.1rem; margin: -1.35rem 0 .35rem; }
-  .plaque__star b { font-size: 1rem; margin-top: .2rem; }
-  .plaque__name { font-size: .84rem; line-height: 1.2; }
-  .plaque__cat { margin-top: .3rem; font-size: .54rem; letter-spacing: .16em; }
-  .plaque__result { flex-direction: column; gap: .3rem; margin-top: .6rem; }
-  .bar { flex: none; width: 100%; }
-  .pct { min-width: 0; text-align: center; font-size: .74rem; }
-  .plaque__badge {
-    top: -.6rem; left: 0; right: 0; transform: none;
-    width: fit-content; max-width: calc(100% - .4rem); margin-inline: auto;
-    padding: .25rem .45rem;
-    font-size: .5rem; letter-spacing: .12em; line-height: 1.25;
-    white-space: normal; text-align: center;
+  .ballot__panel {
+    box-shadow:
+      inset 0 0 0 3px rgba(13, 27, 25, .55),
+      inset 0 0 0 4px rgba(201, 171, 114, .12),
+      0 30px 40px -24px rgba(23, 52, 48, .55);
   }
   .topbar__nav a:not(.topbar__cta) { display: none; }
 }
@@ -642,14 +545,14 @@ html:not(.js) .hero__cue { display: none; }
 }
 
 /* ==========================================================================
-   Ticket number field + voted state
+   Ticket number field
    ========================================================================== */
 .ticket-field {
   position: relative;
   display: grid;
   gap: .6rem;
   max-width: 22rem;
-  margin: 0 auto clamp(2.5rem, 5vw, 3.5rem);
+  margin: 0 auto;
   text-align: center;
 }
 .ticket-field label {
@@ -682,15 +585,6 @@ html:not(.js) .hero__cue { display: none; }
 }
 .ticket-field input:disabled { opacity: .6; cursor: not-allowed; }
 
-/* After voting (or while sending) the stars are locked */
-.walk-set:disabled .plaque { cursor: default; }
-.walk-set:disabled .plaque:not(:has(input:checked)) { opacity: .55; }
-.walk-set:disabled .plaque:not(:has(input:checked)):hover {
-  transform: none;
-  border-color: rgba(201, 171, 114, .22);
-}
-
 @media (max-width: 680px) {
   .ticket-field { max-width: 100%; }
-  .walk-note { font-size: .64rem; letter-spacing: .18em; }
 }

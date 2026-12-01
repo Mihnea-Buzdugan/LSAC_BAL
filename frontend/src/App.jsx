@@ -194,7 +194,6 @@ function saveUsedTicket(ticketNumber) {
 /* ------------------------------------------------------------------
    Animation helpers
    ------------------------------------------------------------------ */
-const pad = (n) => String(n).padStart(2, "0");
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const easeOut = (t) => 1 - Math.pow(1 - clamp(t), 3); // easeOutCubic
 
@@ -235,6 +234,8 @@ export default function App() {
     normalizedTicket.length > 0 &&
     (hasTicketVoted(normalizedTicket) ||
       sessionUsedTickets.includes(normalizedTicket));
+
+  const selectedPerson = PEOPLE.find((p) => p.id === selected) ?? null;
 
   const showHint = (msg, kind = "") => {
     setHint(msg);
@@ -423,7 +424,7 @@ export default function App() {
     showHint(alreadyUsed ? "This ticket has already been used to vote." : "", alreadyUsed ? "error" : "");
   };
 
-  // Pick a person (from a plaque or a "Vote" link).
+  // Pick a person.
   const pick = (personId) => {
     if (hasVoted || submitting) return;
     setSelected(personId);
@@ -541,7 +542,6 @@ export default function App() {
           <span className="topbar__title">Walk of Fame</span>
         </a>
         <nav className="topbar__nav" aria-label="Sections">
-          <a href="#nominees">The Participants</a>
           <a href="#vote" className="topbar__cta">Vote</a>
         </nav>
       </header>
@@ -574,7 +574,7 @@ export default function App() {
                 premieres. Ten participants have each stepped into a film role. Scroll down to meet them,
                 then cast your vote for the one who deserves the brightest star.
               </p>
-              <a className="btn btn--ghost" href="#nominees">Meet the participants</a>
+              <a className="btn btn--ghost" href="#vote">Meet them &amp; vote</a>
             </div>
 
             <div className="hero__cue" ref={heroCueRef} aria-hidden="true">
@@ -584,158 +584,134 @@ export default function App() {
           </div>
         </section>
 
-        {/* PARTICIPANTS, grouped into couples */}
-        <section className="nominees" id="nominees" aria-labelledby="nominees-title">
-          <div className="nominees__head reveal">
-            <p className="eyebrow eyebrow--red">Now showing</p>
-            <h2 id="nominees-title" className="section-title">The Participants</h2>
-            <p className="section-sub">Five films, five couples, one red carpet.</p>
-          </div>
-
-          <ol className="couples">
-            {COUPLES.map(({ film, members }) => (
-              <li key={film} className="couple reveal">
-                <header className="couple__head">
-                  <h3 className="couple__film">{film}</h3>
-                </header>
-
-                <div className="couple__pair">
-                  {members.map((p) => (
-                    <article key={p.id} className="member">
-                      <figure className="poster">
-                        <div className="poster__frame">
-                          <img src={p.image} width="1125" height={p.h} loading="lazy" decoding="async" alt={p.alt} />
-                        </div>
-                      </figure>
-                      <div className="member__copy">
-                        <p className="member__role">as {p.character}</p>
-                        <h4 className="member__name">{p.name}</h4>
-                        <a
-                          className="take__vote"
-                          href="#vote"
-                          aria-label={`Vote for ${p.name}`}
-                          onClick={() => pick(p.id)}
-                        >
-                          Vote <span aria-hidden="true">&rarr;</span>
-                        </a>
-                      </div>
-                    </article>
-                  ))}
-                  <span className="couple__amp script" aria-hidden="true">&amp;</span>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        {/* POLL */}
-        <section className="poll" id="vote" aria-labelledby="poll-title">
-          <div className="poll__head reveal">
-            <p className="eyebrow eyebrow--brass">Popularity vote</p>
-            <h2 id="poll-title" className="section-title section-title--light">Who earns the star?</h2>
-            <p className="section-sub section-sub--light">
-              Enter your ticket number and choose your favourite participant. One vote per ticket.
+        {/* PARTICIPANTS + VOTE, one section: the posters are the ballot */}
+        <section className="vote" id="vote" aria-labelledby="vote-title">
+          <div className="vote__head reveal">
+            <p className="eyebrow eyebrow--red">Now showing &middot; Popularity vote</p>
+            <h2 id="vote-title" className="section-title">Who earns the star?</h2>
+            <p className="section-sub">
+              Five films, five couples, one red carpet. Choose your favourite, then enter your ticket
+              number below. One vote per ticket.
             </p>
           </div>
 
           <form className="ballot" id="ballot" noValidate onSubmit={handleSubmit}>
-            {/* TICKET NUMBER */}
-            <div className="ticket-field">
-              <label htmlFor="ticketNumber">Enter your ticket number</label>
-              <input
-                id="ticketNumber"
-                type="text"
-                inputMode="text"
-                autoCapitalize="characters"
-                autoCorrect="off"
-                spellCheck={false}
-                placeholder="e.g. MX4T9H"
-                value={ticketNumber}
-                onChange={handleTicketChange}
-                disabled={submitting}
-                autoComplete="off"
-                maxLength={6}
-                pattern="[A-Za-z0-9]{6}"
-                aria-describedby="ticketNote voteHint"
-              />
-              <p className="ticket-field__note" id="ticketNote">
-                Your ticket number must be <strong>exactly 6 characters</strong>, letters and/or digits
-                (e.g. MX4T9H).
-              </p>
-            </div>
-
-            {/* PERSON SELECTION */}
-            <p className="walk-note" id="walkNote">
-              <span>&#9733;</span> Click on the participant you want to vote for <span>&#9733;</span>
-            </p>
-
-            <fieldset
-              className="walk-set"
-              disabled={hasVoted || submitting}
-              aria-describedby="walkNote"
-            >
+            <fieldset className="walk-set" disabled={hasVoted || submitting}>
               <legend className="sr-only">Choose your favourite participant</legend>
 
-              <div className="walk">
+              <ol className="couples">
                 {COUPLES.map(({ film, members }, ci) => (
-                  <div className="duo" key={film}>
-                    <p className="duo__film">{film}</p>
+                  <li key={film} className="couple reveal">
+                    <header className="couple__head">
+                      <h3 className="couple__film">{film}</h3>
+                    </header>
 
-                    <div className="duo__pair">
+                    <div className="couple__pair">
                       {members.map((p, mi) => {
                         const n = ci * 2 + mi + 1; // star number 1 to 10
+                        const isPicked = selected === p.id;
+                        const chooseLabel = isPicked ? (hasVoted ? "Your vote" : "Your pick") : "Choose";
+
                         return (
-                          <label
-                            key={p.id}
-                            className={`plaque${hasVoted && selected === p.id ? " is-mine" : ""}`}
-                            data-person={n}
-                          >
+                          <article key={p.id} className="member">
                             <input
+                              className="member__radio"
                               type="radio"
+                              id={`pick-${p.id}`}
                               name="person"
                               value={p.id}
-                              checked={selected === p.id}
+                              checked={isPicked}
                               onChange={() => pick(p.id)}
                             />
-                            <span className="plaque__thumb">
-                              <img src={p.image} width="1125" height={p.h} loading="lazy" alt="" />
-                            </span>
-                            <span className="plaque__star" aria-hidden="true">
-                              <svg viewBox="0 0 100 96">
-                                <use href="#star" />
-                              </svg>
-                              <b>{n}</b>
-                            </span>
-                            <span className="plaque__name">{p.name}</span>
-                            <span className="plaque__cat">as {p.character}</span>
-                            <span className="plaque__badge"></span>
-                          </label>
+
+                            <figure className="poster">
+                              <div className="poster__frame">
+                                <img
+                                  src={p.image}
+                                  width="1125"
+                                  height={p.h}
+                                  loading="lazy"
+                                  decoding="async"
+                                  alt={p.alt}
+                                />
+                              </div>
+                              <span className="poster__star" aria-hidden="true">
+                                <svg viewBox="0 0 100 96">
+                                  <use href="#star" />
+                                </svg>
+                                <b>{n}</b>
+                              </span>
+                            </figure>
+
+                            <div className="member__copy">
+                              <p className="member__role">as {p.character}</p>
+                              <h4 className="member__name">{p.name}</h4>
+                              {/* The label's ::after covers the whole card, so a tap anywhere picks this person */}
+                              <label className="member__choose" htmlFor={`pick-${p.id}`}>
+                                {chooseLabel}
+                                <span className="sr-only"> {p.name}</span>
+                              </label>
+                            </div>
+                          </article>
                         );
                       })}
-
-                      <span className="duo__amp script" aria-hidden="true">&amp;</span>
+                      <span className="couple__amp script" aria-hidden="true">&amp;</span>
                     </div>
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ol>
             </fieldset>
 
-            <div className="ballot__foot">
-              <button
-                type="submit"
-                className={`btn btn--red${submitting ? " is-busy" : ""}`}
-                disabled={hasVoted || submitting}
-              >
-                {hasVoted ? "Vote cast" : submitting ? "Counting your vote…" : "Cast my vote"}
-              </button>
-              <p
-                className={`ballot__status${hintKind ? ` is-${hintKind}` : ""}`}
-                id="voteHint"
-                role="status"
-                aria-live="polite"
-              >
-                {hint}
+            {/* TICKET + SUBMIT */}
+            <div className="ballot__panel">
+              <p className="ballot__choice" aria-live="polite">
+                Your pick
+                <strong className={selectedPerson ? "" : "is-empty"}>
+                  {selectedPerson ? selectedPerson.name : "Choose a participant above"}
+                </strong>
               </p>
+
+              <div className="ticket-field">
+                <label htmlFor="ticketNumber">Enter your ticket number</label>
+                <input
+                  id="ticketNumber"
+                  type="text"
+                  inputMode="text"
+                  autoCapitalize="characters"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  placeholder="e.g. MX4T9H"
+                  value={ticketNumber}
+                  onChange={handleTicketChange}
+                  disabled={submitting}
+                  autoComplete="off"
+                  maxLength={6}
+                  pattern="[A-Za-z0-9]{6}"
+                  aria-describedby="ticketNote voteHint"
+                />
+                <p className="ticket-field__note" id="ticketNote">
+                  Your ticket number must be <strong>exactly 6 characters</strong>, letters and/or digits
+                  (e.g. MX4T9H).
+                </p>
+              </div>
+
+              <div className="ballot__foot">
+                <button
+                  type="submit"
+                  className={`btn btn--red${submitting ? " is-busy" : ""}`}
+                  disabled={hasVoted || submitting}
+                >
+                  {hasVoted ? "Vote cast" : submitting ? "Counting your vote…" : "Cast my vote"}
+                </button>
+                <p
+                  className={`ballot__status${hintKind ? ` is-${hintKind}` : ""}`}
+                  id="voteHint"
+                  role="status"
+                  aria-live="polite"
+                >
+                  {hint}
+                </p>
+              </div>
             </div>
           </form>
         </section>
@@ -747,7 +723,7 @@ export default function App() {
         <p className="footer__meta">Directed by LSAC Iași &middot; 6 December &middot; Vivid Lounge</p>
       </footer>
 
-      {/* Shared star shape for the poll plaques */}
+      {/* Shared star shape for the poster stars */}
       <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
         <defs>
           <path
